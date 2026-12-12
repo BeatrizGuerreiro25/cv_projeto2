@@ -5,9 +5,8 @@ import numpy as np
 
 
 # Adaptado do lab10
-def draw_gt_and_preds(img_bgr, gt_boxes, gt_labels, pred_boxes, pred_labels, pred_scores,
+def draw_gt_and_preds(img_rgb, gt_boxes, gt_labels, pred_boxes, pred_labels, pred_scores,
                       class_names, gt_color=(0, 220, 0), pred_color=(220, 40, 40)):
-    img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
 
     # Ground Truth (verde)
     for box, lbl in zip(gt_boxes, gt_labels):

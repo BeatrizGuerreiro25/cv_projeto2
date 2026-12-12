@@ -34,7 +34,7 @@ def evaluate_detections(seqs, folder, class_agnostic=False):
     return dict(rows)
 
 
-def evaluate_tracks(seqs, folder, frame_step=1):
+def evaluate_tracks(seqs, folder, frame_step=1, print=True):
     """HOTA, MOTA, IDF1, ... per sequence, per weather and in total. With frame_step k, only frames 1, 1+k, ...
     are evaluated (use it if you tracked every k-th frame)."""
     results = []
@@ -46,7 +46,8 @@ def evaluate_tracks(seqs, folder, frame_step=1):
         same_weather = [r for r in results if r["weather"] == weather]
         rows.append((weather, track_metrics.summarize(track_metrics.combine(same_weather))))
     rows.append(("TOTAL", track_metrics.summarize(track_metrics.combine(results))))
-    track_metrics.print_track_table(rows)
+    if(print):
+        track_metrics.print_track_table(rows)
     return dict(rows)
 
 
