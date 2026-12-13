@@ -2,6 +2,8 @@ from collections import defaultdict
 import cv2
 import matplotlib.pyplot as plt
 import numpy as np
+from detrac import outside_ignored, to_numpy
+from det_metrics import match_detections
 
 
 # Adaptado do lab10
@@ -114,15 +116,29 @@ def collect_error_records(model, seqs, detect_sequence_fn, read_frames_fn, eval_
         preds_by_t = detect_sequence_fn(model, seq, class_map=class_map, conf=conf, imgsz=imgsz)
         weather = getattr(seq, "weather", "unknown")
 
-        for t, frame_bgr in read_frames_fn(seq.video_path, eval_frames_fn(seq)):
+        for t, _ in read_frames_fn(seq.video_path, eval_frames_fn(seq)):
             p = preds_by_t.get(t, {"boxes": [], "scores": [], "labels": []})
-            pred_boxes = np.asarray(p["boxes"])
+            '''pred_boxes = np.asarray(p["boxes"])
             pred_scores = np.asarray(p["scores"])
             pred_labels = np.asarray(p["labels"])
 
             gt = seq.gt(t)
             gt_boxes = gt["boxes"]
-            gt_labels = gt["labels"]
+            gt_labels = gt["labels"]'''
+
+            pred_boxes = to_numpy(p["boxes"]).astype(np.float32).reshape(-1, 4)
+            pred_scores = to_numpy(p["scores"]).astype(np.float32).reshape(-1)
+            pred_labels = to_numpy(p["labels"]).astype(np.int64).reshape(-1)
+
+            # drop predictions in ignored regions
+            keep = outside_ignored(seq, pred_boxes, t)
+            pred_boxes, pred_scores, pred_labels = pred_boxes[keep], pred_scores[keep], pred_labels[keep]
+
+            # drop ground truth in ignored regions
+            gt = seq.gt(t)
+            valid = ~gt["ignored"]
+            gt_boxes = gt["boxes"][valid]
+            gt_labels = gt["labels"][valid]
 
             res = analyze_frame(gt_boxes, gt_labels, pred_boxes, pred_labels, pred_scores, iou_thresh=iou_thresh)
 
@@ -169,7 +185,7 @@ def show_frames(records_subset, class_names, read_frames_fn, max_show=4):
 
     cols = 2
     rows = (len(rendered) + 1) // 2
-    fig, axes = plt.subplots(rows, cols, figsize=(16, 5 * rows))
+    _, axes = plt.subplots(rows, cols, figsize=(16, 5 * rows))
     axes = np.atleast_1d(axes).ravel()
 
     for ax, item in zip(axes, rendered):
